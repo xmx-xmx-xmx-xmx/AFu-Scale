@@ -546,7 +546,7 @@
         <pre id="debugLog" class="log">等待连接...</pre>
       </details>
       <p class="hint" style="margin-top:16px;">
-        提示：称重前请暂时关闭 iPhone 上的「蚂蚁阿福」App 避免抢占蓝牙连接。纯前端本地运行，无账号、无云端上传。
+        纯本地蓝牙直连，无账号、无广告，数据完全归你所有（支持一键同步 Apple 健康与飞书多维表格）。
       </p>
     </div>
   </div>
@@ -1213,7 +1213,7 @@
         }
 
         if (!writeChar || notifyChars.length === 0) {
-          throw new Error('未找到薄荷 B1 通信特征值（确认是否选对了体脂秤，或蚂蚁阿福是否仍在后台占线）');
+          throw new Error('未找到薄荷 B1 通信特征值（请确认是否选对了体脂秤，或是否有其他设备正在占线连接）');
         }
 
         for (const ch of notifyChars) {

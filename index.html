@@ -476,7 +476,7 @@
           ❤️ 一键写入 Apple 健康 & 飞书多维表格
         </button>
         <p class="hint">
-          会调用「<strong id="healthShortcutNamePreview">AFUScale 写入健康</strong>」将体重/BMI/体脂写入 Apple 健康；若下方配置了飞书 Webhook，还会同时把<strong>全部 15 项完整体成分</strong>写入飞书多维表格。
+          会调用「<strong id="healthShortcutNamePreview">AFUScale 写入健康</strong>」将体重/BMI/体脂写入 Apple 健康，并把<strong>全部 15 项完整体成分</strong>通过免费飞书 OpenAPI 直接写入你的多维表格。
         </p>
       </div>
 
@@ -518,18 +518,8 @@
             <input id="aiShortcutInput" type="text" value="AFUScale AI 分析" oninput="onProfileChange()" />
           </div>
         </div>
-        <div>
-          <label class="field-label" for="feishuWebhookInput">飞书多维表格 Webhook 地址（选填，填上即开启一键双写）</label>
-          <div class="pill-input">
-            <input id="feishuWebhookInput" type="url" placeholder="粘贴飞书多维表格自动化 Webhook 链接" oninput="onProfileChange()" />
-          </div>
-          <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-            <span class="hint">在多维表格点「自动化 → 收到 Webhook 请求时 → 新增记录」获取</span>
-            <button class="link-btn" style="white-space:nowrap; padding:0;" onclick="copyFeishuSampleJSON()">📋 复制示例 JSON</button>
-          </div>
-        </div>
         <p class="hint">
-          点「快捷指令 AI 分析」时会同时复制提示词并作为文本传给上述捷径，支持千问 / Apple 智能 / 任意大模型。
+          飞书多维表格写入采用免费 OpenAPI 直连：密钥仅保存在你自己的 iPhone 快捷指令里，网页与仓库不存储任何密钥。
         </p>
       </div>
     </div>
@@ -942,7 +932,6 @@
       document.getElementById('ageInput').value = profile.age;
       document.getElementById('healthShortcutInput').value = profile.healthShortcutName;
       document.getElementById('aiShortcutInput').value = profile.aiShortcutName;
-      document.getElementById('feishuWebhookInput').value = profile.feishuWebhookUrl || '';
       document.getElementById('healthShortcutNamePreview').textContent = profile.healthShortcutName;
       renderSexButtons();
       renderHistory();
@@ -990,7 +979,6 @@
       if (a >= 10 && a <= 99) profile.age = a;
       profile.healthShortcutName = document.getElementById('healthShortcutInput').value.trim() || 'AFUScale 写入健康';
       profile.aiShortcutName = document.getElementById('aiShortcutInput').value.trim() || 'AFUScale AI 分析';
-      profile.feishuWebhookUrl = document.getElementById('feishuWebhookInput').value.trim();
       document.getElementById('healthShortcutNamePreview').textContent = profile.healthShortcutName;
       saveProfile();
       recalcCurrent();
@@ -1578,30 +1566,37 @@
       const bmi = m.comp ? m.comp.bmi : calcBmi(w, profile.heightCm);
       const bmr = m.comp ? m.comp.bmrKcal : calcBmr(w, profile.heightCm, profile.age, profile.sex);
       const dtStr = formatDateParts(m.timestampMs).full;
-      const obj = {
-        title: `${dtStr.slice(0, 16)} · ${w.toFixed(2)}kg`,
-        time: dtStr,
-        weight: Number(w.toFixed(2)),
-        bmi: Number(bmi.toFixed(2)),
-        bmr
+
+      const fields = {
+        '测量记录': `${dtStr.slice(0, 16)} · ${w.toFixed(2)}kg`,
+        '测量时间': Math.round(m.timestampMs),
+        '体重(kg)': Number(w.toFixed(2)),
+        'BMI': Number(bmi.toFixed(2)),
+        '基础代谢(kcal)': bmr
       };
       if (m.impedanceOhms > 0) {
-        obj.impedance = m.impedanceOhms;
+        fields['生物电阻抗(Ω)'] = m.impedanceOhms;
       }
       if (m.comp) {
         const c = m.comp;
-        obj.fat = Number(c.bodyFatPercent.toFixed(1));
-        obj.muscle_kg = Number(c.muscleMassKg.toFixed(2));
-        obj.skeletal_muscle_kg = Number(c.skeletalMuscleMassKg.toFixed(2));
-        obj.skeletal_muscle_pct = Number(c.skeletalMusclePercent.toFixed(1));
-        obj.visceral_fat = c.visceralFatIndex;
-        obj.water_pct = Number(c.waterPercent.toFixed(1));
-        obj.bone_kg = Number(c.boneMassKg.toFixed(2));
-        obj.protein_pct = Number(c.proteinPercent.toFixed(1));
-        obj.ffm_kg = Number(c.fatFreeMassKg.toFixed(2));
+        fields['体脂率(%)'] = Number(c.bodyFatPercent.toFixed(1));
+        fields['肌肉量(kg)'] = Number(c.muscleMassKg.toFixed(2));
+        fields['骨骼肌量(kg)'] = Number(c.skeletalMuscleMassKg.toFixed(2));
+        fields['骨骼肌率(%)'] = Number(c.skeletalMusclePercent.toFixed(1));
+        fields['内脏脂肪等级'] = c.visceralFatIndex;
+        fields['体水分(%)'] = Number(c.waterPercent.toFixed(1));
+        fields['骨量(kg)'] = Number(c.boneMassKg.toFixed(2));
+        fields['蛋白质(%)'] = Number(c.proteinPercent.toFixed(1));
+        fields['去脂体重(kg)'] = Number(c.fatFreeMassKg.toFixed(2));
       }
-      if (profile.feishuWebhookUrl) {
-        obj.webhook = profile.feishuWebhookUrl;
+
+      const obj = {
+        weight: Number(w.toFixed(2)),
+        bmi: Number(bmi.toFixed(2)),
+        feishu_body_json: JSON.stringify({ fields })
+      };
+      if (m.comp) {
+        obj.fat = Number(m.comp.bodyFatPercent.toFixed(1));
       }
       return obj;
     }
@@ -1611,30 +1606,8 @@
       const payloadObj = buildSyncPayloadObj(currentMeasurement);
       const payload = JSON.stringify(payloadObj);
       const url = `shortcuts://run-shortcut?name=${encodeURIComponent(profile.healthShortcutName)}&input=text&text=${encodeURIComponent(payload)}`;
-      addLog('调起双写快捷指令: ' + payload);
+      addLog('调起免费 OpenAPI 双写快捷指令: ' + payload);
       window.location.href = url;
-    }
-
-    async function copyFeishuSampleJSON() {
-      const sample = {
-        title: '2026-12-24 19:32 · 70.30kg',
-        time: '2026-12-24 19:32:14',
-        weight: 70.30,
-        bmi: 21.46,
-        fat: 21.6,
-        muscle_kg: 52.25,
-        skeletal_muscle_kg: 32.76,
-        skeletal_muscle_pct: 46.6,
-        visceral_fat: 7,
-        bmr: 1709,
-        water_pct: 52.1,
-        bone_kg: 2.87,
-        protein_pct: 22.3,
-        ffm_kg: 55.12,
-        impedance: 600
-      };
-      await copyTextSafe(JSON.stringify(sample, null, 2));
-      showToast('✅ 已复制示例 JSON，去飞书 Webhook 里粘贴即可');
     }
 
     function buildAIPrompt() {

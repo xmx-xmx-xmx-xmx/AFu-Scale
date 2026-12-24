@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>薄荷 B1 体脂秤 · Web 蓝牙版</title>
+  <style>
+    :root {
+      --blue: #0066cc;
+      --blue-soft: rgba(0, 102, 204, 0.12);
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --bg: #f5f5f7;
+      --dark: #222224;
+      --dark-card: rgba(255, 255, 255, 0.09);
+      --line: #e2e2e6;
+      --green: #30d158;
+      --orange: #ff9f0a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: calc(36px + env(safe-area-inset-bottom));
+    }
+    .container { max-width: 520px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      padding: calc(20px + env(safe-area-inset-top)) 20px 20px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      white-space: nowrap;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--green); }
+    .dot.warn { background: var(--orange); }
+
+    /* Hero Measurement Card */
+    .hero {
+      background: var(--dark);
+      color: #fff;
+      padding: 28px 20px 26px;
+    }
+    .hero-label {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .weight-wrap {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .weight-num {
+      font-size: 56px;
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+    }
+    .weight-unit {
+      font-size: 20px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .jin-text {
+      text-align: center;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.58);
+      margin-top: 4px;
+      min-height: 18px;
+    }
+    .meta-pills {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .connect-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      height: 46px;
+      padding: 0 18px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); color: #fff; width: 100%; }
+    .btn-ghost-dark {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      height: 40px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .btn-blue-sm {
+      background: var(--blue);
+      color: #fff;
+      height: 40px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .btn-danger-sm {
+      background: rgba(255, 69, 58, 0.22);
+      color: #ff6961;
+      height: 36px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .toggle-scan {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.62);
+      user-select: none;
+    }
+    .toggle-scan input { accent-color: var(--blue); }
+
+    /* Composition Grid */
+    .comp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .comp-card {
+      background: var(--dark-card);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .comp-k {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.64);
+    }
+    .comp-v {
+      font-size: 19px;
+      font-weight: 600;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ai-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Sections */
+    .section {
+      padding: 22px 20px;
+    }
+    .section-white {
+      background: #fff;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.2px;
+    }
+    .sec-sub {
+      margin: 4px 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Segmented */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #e5e5ea;
+      border-radius: 12px;
+      padding: 3px;
+      margin-bottom: 14px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      height: 34px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .segmented button.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Form fields */
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .pill-input {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      height: 46px;
+      padding: 0 16px;
+    }
+    .pill-input input {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+      width: 100%;
+    }
+    .pill-input.num input { text-align: right; padding-right: 6px; }
+    .pill-input span {
+      font-size: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .shortcut-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* History */
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .record-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .record-item:last-child { border-bottom: none; }
+    .rec-weight {
+      font-size: 26px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    .rec-weight small { font-size: 13px; color: var(--muted); margin-left: 3px; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .rec-right {
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .rec-del {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #ff3b30;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 0;
+      font-size: 14px;
+    }
+
+    /* Diagnostics */
+    details {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    summary {
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    pre.log {
+      margin: 12px 0 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: rgba(29, 29, 31, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 99;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部 -->
+    <div class="header">
+      <div class="header-top">
+        <h1 class="title">薄荷 B1 体脂秤</h1>
+        <span class="badge">Bluefy · 免侧载永不过期</span>
+      </div>
+      <div class="status-row">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">准备就绪：先轻踩唤醒体脂秤，再点下方蓝色按钮连接</span>
+      </div>
+    </div>
+
+    <!-- 深色主数据卡 -->
+    <div class="hero">
+      <div class="hero-label">当前体重</div>
+      <div class="weight-wrap">
+        <span id="weightVal" class="weight-num">— —</span>
+        <span class="weight-unit">kg</span>
+      </div>
+      <div id="jinVal" class="jin-text">请先连接体脂秤并光脚上秤</div>
+
+      <div id="metaPills" class="meta-pills" style="display:none;">
+        <span id="stateLabel">测量中</span>
+        <span id="impLabel">阻抗 —</span>
+      </div>
+
+      <div class="connect-row">
+        <button id="connectBtn" class="btn btn-primary" onclick="connectScale()">
+          📡 连接薄荷 B1 体脂秤
+        </button>
+        <button id="disconnectBtn" class="btn btn-danger-sm" style="display:none;" onclick="disconnectScale()">
+          断开连接
+        </button>
+        <label class="toggle-scan">
+          <input id="scanAllToggle" type="checkbox" checked />
+          显示附近全部蓝牙设备（Bluefy 推荐勾选；取消则按 0xFC50 过滤）
+        </label>
+      </div>
+
+      <!-- 11 项体成分网格 -->
+      <div id="compGrid" class="comp-grid" style="display:none;"></div>
+
+      <!-- AI 提示词双按钮 -->
+      <div id="aiActions" class="ai-actions" style="display:none;">
+        <button id="copyAiBtn" class="btn btn-ghost-dark" onclick="copyAIPrompt()">📋 复制提示词</button>
+        <button class="btn btn-blue-sm" onclick="runAIShortcut()">✨ 快捷指令 AI 分析</button>
+      </div>
+    </div>
+
+    <!-- 同步到 Apple 健康 + 个人参数 -->
+    <div class="section">
+      <div class="shortcut-box" style="margin-top:0; margin-bottom:22px;">
+        <div class="sec-head" style="margin-bottom:0;">
+          <strong style="font-size:15px;">同步到 Apple 健康</strong>
+          <span id="lastSavedHint" style="font-size:12px; color:var(--muted);">等待测量</span>
+        </div>
+        <button id="healthShortcutBtn" class="btn btn-primary" onclick="runHealthShortcut()" disabled>
+          ❤️ 通过快捷指令写入 Apple 健康
+        </button>
+        <p class="hint">
+          会调用名为「<strong id="healthShortcutNamePreview">AFUScale 写入健康</strong>」的快捷指令，写入体重、BMI、体脂率（无阻抗时不写体脂率）。
+        </p>
+      </div>
+
+      <h2 class="sec-title">个人参数</h2>
+      <p class="sec-sub">采用薄荷 B1 原版阻抗算法，数据 100% 存在本机浏览器，修改即时重算。</p>
+
+      <div class="segmented">
+        <button id="sexMaleBtn" class="active" onclick="setSex(1)">男</button>
+        <button id="sexFemaleBtn" onclick="setSex(0)">女</button>
+      </div>
+
+      <div class="field-grid">
+        <div>
+          <label class="field-label" for="heightInput">身高</label>
+          <div class="pill-input num">
+            <input id="heightInput" type="number" step="0.5" min="90" max="240" value="181" oninput="onProfileChange()" />
+            <span>cm</span>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="ageInput">年龄</label>
+          <div class="pill-input num">
+            <input id="ageInput" type="number" min="10" max="99" value="26" oninput="onProfileChange()" />
+            <span>岁</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="shortcut-box">
+        <div>
+          <label class="field-label" for="healthShortcutInput">Apple 健康写入快捷指令名</label>
+          <div class="pill-input">
+            <input id="healthShortcutInput" type="text" value="AFUScale 写入健康" oninput="onProfileChange()" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="aiShortcutInput">AI 分析快捷指令名（做好捷径后可随时改）</label>
+          <div class="pill-input">
+            <input id="aiShortcutInput" type="text" value="AFUScale AI 分析" oninput="onProfileChange()" />
+          </div>
+        </div>
+        <p class="hint">
+          点「快捷指令 AI 分析」时会同时复制提示词并作为文本传给上述捷径，支持 Apple 智能 / 任意大模型。
+        </p>
+      </div>
+    </div>
+
+    <!-- 历史记录 -->
+    <div class="section section-white">
+      <div class="sec-head">
+        <h2 class="sec-title">历史记录</h2>
+        <div>
+          <button class="link-btn" onclick="exportCSV()">↗ 导出 CSV</button>
+          <button class="link-btn" style="color:var(--muted);" onclick="clearRecords()">清空</button>
+        </div>
+      </div>
+      <div id="historyList"></div>
+    </div>
+
+    <!-- 蓝牙调试日志 -->
+    <div class="section">
+      <details>
+        <summary>蓝牙通信日志（调试排错用）</summary>
+        <div style="margin-top:8px;">
+          <button class="link-btn" style="padding-left:0;" onclick="clearLogs()">清空日志</button>
+        </div>
+        <pre id="debugLog" class="log">等待连接...</pre>
+      </details>
+      <p class="hint" style="margin-top:16px;">
+        提示：称重前请暂时关闭 iPhone 上的「蚂蚁阿福」App 避免抢占蓝牙连接。纯前端本地运行，无账号、无云端上传。
+      </p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 常量与薄荷 B1 (AFU-BH-TZ-B1) 20 字节私有协议（移植自 openScale）
+    // =========================================================================
+    const FC50_SERVICE_UUID = '0000fc50-0000-1000-8000-00805f9b34fb';
+    const WRITE_SERVICE_UUID = 'af000000-9f2d-4c8a-8d6f-6a7b45f90000';
+    const WRITE_CHAR_UUID = 'af000002-9f2d-4c8a-8d6f-6a7b45f90000';
+    const NOTIFY_CHAR_UUID = 'af000003-9f2d-4c8a-8d6f-6a7b45f90000';
+    const INDICATE_CHAR_UUID = 'af000004-9f2d-4c8a-8d6f-6a7b45f90000';
+
+    const WIRE_STORED_RECORD = 0x54;
+    const WIRE_IMPEDANCE_RESULT = 0x52;
+    const WIRE_LIVE_WEIGHT = 0x51;
+    const WIRE_CONTROL = 0x5F;
+    const WIRE_SYNC_REQUEST = 0x62;
+    const WIRE_USER_PROFILE = 0x61;
+
+    const CMD_TIME_SYNC = 0x16;
+    const CMD_SYNC_REQUEST = 0x04;
+    const CMD_ACK = 0x12;
+    const CMD_BODY_COMP_CHUNK = 0x14;
+    const CMD_HISTORY_DUMP = 0x8E;
+
+    const PROFILE_INITIAL = [0x3F, 0xB6];
+    const PROFILE_GET_WEIGH_AGAIN_1 = [0x4B, 0xB6];
+    const PROFILE_GET_WEIGH_AGAIN_2 = [0x5B, 0xD9];
+    const PROFILE_FINAL = [0x68, 0xD9];
+
+    const WEIGHT_G_MASK = 0x3FFFF;
+    const IDLE_DELAY_MS = 2000;
+    const COMMIT_TIMEOUT_MS = 15000;
+    const FRESH_RECORD_WINDOW_S = 600;
+    const FRESH_WEIGHT_TOLERANCE_G = 1000;
+
+    function convertIntEndian(v) {
+      const u = v >>> 0;
+      return (
+        (((u & 0xFF) << 24) |
+          ((u & 0xFF00) << 8) |
+          ((u >>> 8) & 0xFF00) |
+          ((u >>> 24) & 0xFF)) >>> 0
+      );
+    }
+
+    function time4(epochSeconds) {
+      const v = convertIntEndian(epochSeconds >>> 0);
+      return [(v >>> 24) & 0xFF, (v >>> 16) & 0xFF, (v >>> 8) & 0xFF, v & 0xFF];
+    }
+
+    function frameCrc(raw) {
+      let sum = 0;
+      for (let i = 2; i < 19; i++) sum += raw[i] & 0xFF;
+      return sum & 0x1F;
+    }
+
+    function buildFrame(cmd, wireType, body) {
+      const b = new Uint8Array(20);
+      b[0] = 0xAF;
+      b[1] = 0x45;
+      b[2] = cmd & 0xFF;
+      for (let i = 0; i < 15; i++) b[3 + i] = body[i] & 0xFF;
+      b[18] = wireType & 0xFF;
+      b[19] = frameCrc(b);
+      return b;
+    }
+
+    function buildTimeSync(nowEpoch) {
+      return buildFrame(CMD_TIME_SYNC, WIRE_CONTROL, [...time4(nowEpoch), 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    }
+
+    function buildSyncRequest(second) {
+      const body = !second
+        ? [0x00, 0x01, 0xAF, 0xB6, 0x17, 0x1D, 0x01, 0x00, 0x02, 0xB4, 0xC6, 0x1B, 0x56, 0x01, 0x00]
+        : [0x01, 0x03, 0xA5, 0xF8, 0x11, 0x1D, 0x02, 0x00, 0x04, 0xB4, 0xC6, 0x1B, 0x1D, 0x01, 0x00];
+      return buildFrame(CMD_SYNC_REQUEST, WIRE_SYNC_REQUEST, body);
+    }
+
+    function buildUserProfile(variant, nowEpoch, age, sexFlag, targetKg) {
+      const [code, openByte] = variant;
+      const t100 = Math.round(targetKg * 100) & 0xFFFF;
+      const body = [
+        ...time4(nowEpoch),
+        0x00, 0x01, 0xAF, openByte, 0x17,
+        age & 0xFF, sexFlag & 0xFF,
+        t100 & 0xFF, (t100 >>> 8) & 0xFF,
+        0x03, 0x00
+      ];
+      return buildFrame(code, WIRE_USER_PROFILE, body);
+    }
+
+    function buildHistoryDumpRequest(nowEpoch, age, sexFlag, targetKg) {
+      const t100 = Math.round(targetKg * 100) & 0xFFFF;
+      const body = [
+        ...time4(nowEpoch),
+        0x00, 0x01, 0xAF, 0xDE, 0x17,
+        age & 0xFF, sexFlag & 0xFF,
+        t100 & 0xFF, (t100 >>> 8) & 0xFF,
+        0x03, 0x00
+      ];
+      return buildFrame(CMD_HISTORY_DUMP, WIRE_USER_PROFILE, body);
+    }
+
+    function buildAck(replyWireType, correlation = 0) {
+      return buildFrame(CMD_ACK, WIRE_CONTROL, [replyWireType & 0xFF, 0x00, correlation & 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    }
+
+    function buildChunkRequest() {
+      return buildFrame(CMD_BODY_COMP_CHUNK, WIRE_CONTROL, new Array(15).fill(0));
+    }
+
+    function le16(r, o) { return (r[o] | (r[o + 1] << 8)) >>> 0; }
+    function le32(r, o) { return (r[o] | (r[o + 1] << 8) | (r[o + 2] << 16) | (r[o + 3] << 24)) >>> 0; }
+    function be32(r, o) { return ((r[o] << 24) | (r[o + 1] << 16) | (r[o + 2] << 8) | r[o + 3]) >>> 0; }
+
+    function parseB1Frame(raw) {
+      if (raw.length !== 20 || raw[0] !== 0xAF || raw[1] !== 0x45) return null;
+      if (frameCrc(raw) !== (raw[19] & 0x1F)) return null;
+      const cmd = raw[2];
+      const wireType = raw[18];
+
+      if (wireType === WIRE_STORED_RECORD) {
+        const ts = le32(raw, 3);
+        const wf = convertIntEndian(be32(raw, 7));
+        return {
+          type: 'stored',
+          historyType: cmd & 0x03,
+          sequence: (cmd >>> 2) & 0x3F,
+          timestampEpoch: ts,
+          weightGrams: wf & WEIGHT_G_MASK,
+          locked: Boolean((wf >>> 31) & 1),
+          resistanceOhms: le16(raw, 13),
+          ackReplyByte: WIRE_STORED_RECORD
+        };
+      }
+      if (wireType === WIRE_LIVE_WEIGHT) {
+        const wf = convertIntEndian(be32(raw, 2));
+        return {
+          type: 'live',
+          weightGrams: wf & WEIGHT_G_MASK,
+          mode: raw[6],
+          locked: Boolean((wf >>> 31) & 1),
+          ackReplyByte: WIRE_LIVE_WEIGHT
+        };
+      }
+      if (wireType === WIRE_IMPEDANCE_RESULT) {
+        return {
+          type: 'impedance',
+          valid: cmd === 0x01,
+          adcOhms: le16(raw, 4),
+          ackReplyByte: WIRE_IMPEDANCE_RESULT
+        };
+      }
+      if (wireType === WIRE_CONTROL) {
+        if (cmd === CMD_BODY_COMP_CHUNK) {
+          return { type: 'chunk', chunkIndex: raw[3], ackReplyByte: CMD_BODY_COMP_CHUNK };
+        }
+        if (cmd === CMD_ACK) {
+          return { type: 'ack', replyCmd: raw[3], replyOp: raw[4], ackReplyByte: 0 };
+        }
+        return { type: 'control', cmd, ackReplyByte: 0 };
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 2. 薄荷 B1 原版体成分算法（Math.fround 精确对齐）
+    // =========================================================================
+    const f32 = Math.fround;
+
+    function halfEvenRound1(x) {
+      const scaled = x * 10;
+      const fl = Math.floor(scaled);
+      const diff = scaled - fl;
+      if (Math.abs(diff - 0.5) < 1e-9) {
+        return ((fl % 2 === 0) ? fl : fl + 1) / 10;
+      }
+      return Math.round(scaled) / 10;
+    }
+
+    function calcBmi(weightKg, heightCm) {
+      const h = heightCm / 100;
+      return h > 0 ? Math.round((weightKg / (h * h)) * 100) / 100 : 0;
+    }
+
+    function calcBmr(weightKg, heightCm, age, sex) {
+      return Math.max(0, Math.round(10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 1 ? 5 : -161)));
+    }
+
+    function calcBodyFatB1(weightKg, heightCm, age, sex, impedanceOhm) {
+      if (!(impedanceOhm > 0 && weightKg > 0 && heightCm > 0 && age > 0)) return null;
+      const h = f32(heightCm / 100);
+      const hd = h;
+      const h2 = hd * hd;
+      let r;
+      if (sex === 1) {
+        const h2f = f32(h * f32(h * f32(-486583.0)));
+        r = 1625303.0 / impedanceOhm / impedanceOhm;
+        r += 9.146 * weightKg / h2 / impedanceOhm;
+        r += h2f / weightKg / impedanceOhm + 61.8;
+        r += -251.193 * h2 / weightKg / age;
+        r += impedanceOhm * -0.0139;
+        r += age * 0.05975;
+      } else {
+        const h2f = f32(h * f32(h * f32(-382280.0)));
+        r = -186.422 * h2 / weightKg + 58.82;
+        r += h2f / weightKg / impedanceOhm;
+        r += 128.005 * weightKg / hd / impedanceOhm;
+        r += -0.0728 * weightKg / hd;
+        r += 7816.359 / hd / impedanceOhm;
+        r += -3.333 * weightKg / h2 / age;
+      }
+      const clamped = Math.min(80, Math.max(5, f32(r)));
+      return f32(halfEvenRound1(clamped));
+    }
+
+    function calcBodyCompositionB1(weightKg, heightCm, age, sex, impedanceOhm) {
+      const bfF = calcBodyFatB1(weightKg, heightCm, age, sex, impedanceOhm);
+      if (bfF === null) return null;
+      if (age < 10 || age > 99 || heightCm < 90 || heightCm > 240 || weightKg < 10 || weightKg > 200) return null;
+
+      const bf = bfF;
+      const w = weightKg;
+      const h = heightCm;
+      const hf = f32(heightCm);
+      const wf = f32(weightKg);
+
+      const bandLow = bf <= 4.0;
+      const bandHigh = bf >= 75.0;
+      if ((bandLow && bf <= 3.999) || (bandHigh && (bf <= 74.999 || bf > 75.001))) return null;
+
+      const bmiF = f32(w * 10000.0 / f32(hf * hf));
+      let num, denom;
+      if (sex === 0) {
+        if (age <= 15) {
+          num = f32(f32(-556421.0 / bmiF) + 17387.0);
+          denom = bf - 44.19;
+        } else {
+          num = f32(f32(-518695.0 / bmiF) + 15802.0);
+          denom = bf - 42.86 + age * -0.057;
+        }
+      } else {
+        if (age <= 15) {
+          num = f32(f32(-506791.0 / bmiF) + 12009.0);
+          denom = bf - 63.25 + age * 1.121;
+        } else {
+          num = f32(f32(-460857.0 / bmiF) + 10645.0);
+          denom = bf - 37.74 + age * -0.0511;
+        }
+      }
+      const recomputedBf = f32(num / denom);
+
+      let c0;
+      if (bandLow) {
+        c0 = f32(sex === 0 ? 66.5 : 66.0);
+      } else if (bandHigh) {
+        c0 = f32(sex === 0 ? 18.0 : 15.0);
+      } else if (sex === 0) {
+        let s2 = f32(3752.4 * hf); s2 = f32(s2 * hf);
+        let s3 = f32(444.93 + f32(556707.0 / recomputedBf));
+        s2 = f32(s2 / recomputedBf);
+        s3 = f32(s3 / wf);
+        s2 = f32(s2 / 10000.0);
+        const sa = f32(10276.0 / recomputedBf);
+        s2 = f32(s3 + s2);
+        c0 = f32(24.305 + f32(s2 - sa));
+      } else {
+        let s2 = f32(3705.3 * hf); s2 = f32(s2 * hf);
+        let s3 = f32(299.43 + f32(696819.0 / recomputedBf));
+        s2 = f32(s2 / recomputedBf);
+        s3 = f32(s3 / wf);
+        s2 = f32(s2 / 10000.0);
+        const sa = f32(10770.0 / recomputedBf);
+        s2 = f32(s3 + s2);
+        c0 = f32(29.61 + f32(s2 - sa));
+      }
+      const c4 = f32(c0 * w / 100.0);
+
+      let boneMassKg;
+      if (bandLow || bandHigh) {
+        const fac = bandLow ? (sex === 0 ? 5.8 : 5.0) : (sex === 0 ? 1.6 : 1.3);
+        boneMassKg = f32(f32(w * fac) / 100.0);
+      } else {
+        const fac = sex === 0 ? 0.061 : 0.052;
+        const p1 = f32(w * fac);
+        const p2 = f32(100.0 - bf);
+        boneMassKg = f32(p1 * p2 / 100.0);
+      }
+
+      let s1, s4;
+      if (bandLow) {
+        s1 = f32(sex === 0 ? 56.6 : 59.0);
+        s4 = f32(sex === 0 ? 90.2 : 91.0);
+      } else if (bandHigh) {
+        s1 = f32(sex === 0 ? 15.1 : 17.9);
+        s4 = f32(sex === 0 ? 23.4 : 23.7);
+      } else {
+        s1 = sex === 0 ? f32(c0 * f32(0.857) - f32(0.36)) : f32(c0 * f32(0.895));
+        const mf = f32(sex === 0 ? 0.939 : 0.948);
+        s4 = f32(mf * f32(100.0 - bfF));
+      }
+
+      const skeletalMuscleKg = f32(f32(s1 * w) / 100.0);
+      const skeletalMusclePercent = skeletalMuscleKg * 100.0 / w;
+      const muscleKg = f32(f32(s4 * w) / 100.0);
+      const proteinRate = f32((muscleKg - c4) * 100.0 / w);
+
+      let vfal;
+      if (bandLow) vfal = 1;
+      else if (bandHigh) vfal = 30;
+      else if (sex === 1) {
+        const bf64 = recomputedBf;
+        let acc = (77.216 / bf64 + 0.068) * w;
+        const d17 = acc + 0.5;
+        let d5 = f32(-5489.0 / recomputedBf) + 2.8;
+        d5 *= h; d5 *= h;
+        const d6 = d17 + d5 / 10000.0 + 6096.3 / bf64;
+        vfal = Math.max(1, Math.min(30, Math.trunc(-1.22 + (d6 + 0.1668 * age))));
+      } else {
+        const bf64 = recomputedBf;
+        let acc = (71.92 / bf64 + 0.0876) * w;
+        const d17 = acc + 0.5;
+        let d5 = f32(-1261.7 / bf64) - 2.88;
+        d5 *= h; d5 *= h;
+        const d6 = d17 + d5 / 10000.0 + -1545.6 / bf64;
+        vfal = Math.max(1, Math.min(30, Math.trunc(5.9 + (d6 + 0.068 * age))));
+      }
+
+      const bonePct = boneMassKg * 100.0 / w;
+      const fatMassKg = f32(w * bf);
+      const fatFreeMassKg = f32(w + f32(fatMassKg / -100.0));
+      const waterPercent = 100.0 - bf - bonePct - proteinRate;
+
+      return {
+        bmi: calcBmi(w, h),
+        bodyFatPercent: Math.round(bf * 10) / 10,
+        muscleMassKg: Math.round(muscleKg * 100) / 100,
+        skeletalMuscleMassKg: Math.round(skeletalMuscleKg * 100) / 100,
+        skeletalMusclePercent: Math.round(skeletalMusclePercent * 10) / 10,
+        visceralFatIndex: vfal,
+        bmrKcal: calcBmr(w, h, age, sex),
+        waterPercent: Math.round(waterPercent * 10) / 10,
+        boneMassKg: Math.round(boneMassKg * 100) / 100,
+        proteinPercent: Math.round(proteinRate * 10) / 10,
+        fatFreeMassKg: Math.round(fatFreeMassKg * 100) / 100
+      };
+    }
+
+    // =========================================================================
+    // 3. 本地状态与持久化
+    // =========================================================================
+    const STORAGE_PROFILE_KEY = 'afuscale_b1_web_profile_v1';
+    const STORAGE_RECORDS_KEY = 'afuscale_b1_web_records_v1';
+
+    let profile = {
+      sex: 1,
+      heightCm: 181,
+      age: 26,
+      healthShortcutName: 'AFUScale 写入健康',
+      aiShortcutName: 'AFUScale AI 分析'
+    };
+    let records = [];
+    let currentMeasurement = null; // { weightKg, impedanceOhms, isStable, isFinal, timestampMs, comp }
+    let logLines = [];
+
+    function loadState() {
+      try {
+        const p = JSON.parse(localStorage.getItem(STORAGE_PROFILE_KEY) || 'null');
+        if (p) profile = { ...profile, ...p };
+      } catch {}
+      try {
+        const r = JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || '[]');
+        if (Array.isArray(r)) records = r;
+      } catch {}
+
+      document.getElementById('heightInput').value = profile.heightCm;
+      document.getElementById('ageInput').value = profile.age;
+      document.getElementById('healthShortcutInput').value = profile.healthShortcutName;
+      document.getElementById('aiShortcutInput').value = profile.aiShortcutName;
+      document.getElementById('healthShortcutNamePreview').textContent = profile.healthShortcutName;
+      renderSexButtons();
+      renderHistory();
+
+      if (records.length > 0) {
+        const last = records[0];
+        currentMeasurement = {
+          weightKg: last.weightKg,
+          impedanceOhms: last.impedanceOhms || 0,
+          isStable: true,
+          isFinal: true,
+          timestampMs: last.timestampMs,
+          comp: last.impedanceOhms > 0
+            ? calcBodyCompositionB1(last.weightKg, profile.heightCm, profile.age, profile.sex, last.impedanceOhms)
+            : null
+        };
+        renderCurrentMeasurement();
+      }
+    }
+
+    function saveProfile() {
+      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(records));
+    }
+
+    function setSex(s) {
+      profile.sex = s;
+      saveProfile();
+      renderSexButtons();
+      recalcCurrent();
+    }
+
+    function renderSexButtons() {
+      document.getElementById('sexMaleBtn').classList.toggle('active', profile.sex === 1);
+      document.getElementById('sexFemaleBtn').classList.toggle('active', profile.sex === 0);
+    }
+
+    function onProfileChange() {
+      const h = parseFloat(document.getElementById('heightInput').value);
+      const a = parseInt(document.getElementById('ageInput').value, 10);
+      if (h >= 90 && h <= 240) profile.heightCm = h;
+      if (a >= 10 && a <= 99) profile.age = a;
+      profile.healthShortcutName = document.getElementById('healthShortcutInput').value.trim() || 'AFUScale 写入健康';
+      profile.aiShortcutName = document.getElementById('aiShortcutInput').value.trim() || 'AFUScale AI 分析';
+      document.getElementById('healthShortcutNamePreview').textContent = profile.healthShortcutName;
+      saveProfile();
+      recalcCurrent();
+    }
+
+    function recalcCurrent() {
+      if (!currentMeasurement) return;
+      if (currentMeasurement.impedanceOhms > 0) {
+        currentMeasurement.comp = calcBodyCompositionB1(
+          currentMeasurement.weightKg,
+          profile.heightCm,
+          profile.age,
+          profile.sex,
+          currentMeasurement.impedanceOhms
+        );
+      }
+      renderCurrentMeasurement();
+    }
+
+    // =========================================================================
+    // 4. Web Bluetooth 会话状态机（严格串行写队列 + 完整 B1 流程）
+    // =========================================================================
+    let bleDevice = null;
+    let bleServer = null;
+    let writeChar = null;
+    let notifyChars = [];
+    let writeQueue = [];
+    let isWriting = false;
+
+    let handshakeComplete = false;
+    let liveWeighInProgress = false;
+    let profileSent = false;
+    let historyDumpRequested = false;
+    let weightIsFinal = false;
+    let commitInProgress = false;
+    let committedRecordSeen = false;
+    let lastLiveWeightGrams = null;
+    let lastFrameAt = 0;
+    let weighStartedAt = 0;
+    let commitTimer = null;
+    let seenKeys = new Set();
+
+    function setStatus(text, tone = 'blue') {
+      document.getElementById('statusText').textContent = text;
+      const dot = document.getElementById('statusDot');
+      dot.className = 'dot' + (tone === 'ok' ? ' ok' : tone === 'warn' ? ' warn' : '');
+    }
+
+    function addLog(msg) {
+      const t = new Date().toTimeString().slice(0, 8);
+      logLines.push(`[${t}] ${msg}`);
+      if (logLines.length > 200) logLines.shift();
+      document.getElementById('debugLog').textContent = logLines.join('\n');
+    }
+
+    function clearLogs() {
+      logLines = [];
+      document.getElementById('debugLog').textContent = '日志已清空';
+    }
+
+    function toHex(u8) {
+      return Array.from(u8).map(b => b.toString(16).padStart(2, '0')).join(' ');
+    }
+
+    function resetSessionState() {
+      if (commitTimer) { clearInterval(commitTimer); commitTimer = null; }
+      writeQueue = [];
+      isWriting = false;
+      handshakeComplete = false;
+      liveWeighInProgress = false;
+      profileSent = false;
+      historyDumpRequested = false;
+      weightIsFinal = false;
+      commitInProgress = false;
+      committedRecordSeen = false;
+      lastLiveWeightGrams = null;
+      lastFrameAt = Date.now();
+      weighStartedAt = 0;
+    }
+
+    function enqueueWrite(bytes) {
+      writeQueue.push(bytes);
+      drainWriteQueue();
+    }
+
+    async function drainWriteQueue() {
+      if (isWriting || !writeChar) return;
+      isWriting = true;
+      try {
+        while (writeQueue.length > 0 && writeChar) {
+          const pkt = writeQueue.shift();
+          addLog('TX ' + toHex(pkt));
+          try {
+            if (typeof writeChar.writeValueWithResponse === 'function') {
+              await writeChar.writeValueWithResponse(pkt);
+            } else {
+              await writeChar.writeValue(pkt);
+            }
+          } catch (err) {
+            addLog('写特征失败，尝试兼容写入: ' + err.message);
+            try {
+              if (typeof writeChar.writeValueWithoutResponse === 'function') {
+                await writeChar.writeValueWithoutResponse(pkt);
+              }
+            } catch (e2) {
+              addLog('写特征彻底失败: ' + e2.message);
+            }
+          }
+          await new Promise(r => setTimeout(r, 60));
+        }
+      } finally {
+        isWriting = false;
+      }
+    }
+
+    function nowEpoch() { return Math.floor(Date.now() / 1000); }
+    function targetWeight() { return records.length > 0 ? records[0].weightKg : 65.0; }
+
+    function sendTimeSync() { enqueueWrite(buildTimeSync(nowEpoch())); }
+    function sendSyncPair() {
+      enqueueWrite(buildSyncRequest(false));
+      enqueueWrite(buildSyncRequest(true));
+    }
+    function sendUserProfile(variant) {
+      enqueueWrite(buildUserProfile(variant, nowEpoch(), profile.age, profile.sex, targetWeight()));
+    }
+    function sendHistoryDump() {
+      enqueueWrite(buildHistoryDumpRequest(nowEpoch(), profile.age, profile.sex, targetWeight()));
+    }
+    function sendAck(replyByte, corr = 0) {
+      if (replyByte) enqueueWrite(buildAck(replyByte, corr));
+    }
+    function sendGetWeighAgain() {
+      sendUserProfile(PROFILE_GET_WEIGH_AGAIN_1);
+      sendUserProfile(PROFILE_GET_WEIGH_AGAIN_2);
+      enqueueWrite(buildChunkRequest());
+    }
+    function sendFinalize() {
+      sendUserProfile(PROFILE_FINAL);
+      sendTimeSync();
+      sendSyncPair();
+    }
+
+    window.addEventListener('error', (e) => {
+      try { addLog('JS错误: ' + e.message); } catch {}
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      try { addLog('Promise错误: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason))); } catch {}
+    });
+
+    async function connectScale() {
+      if (!navigator.bluetooth) {
+        setStatus('当前浏览器不支持 Web Bluetooth，请使用 iPhone 上的 Bluefy 浏览器打开！', 'warn');
+        addLog('navigator.bluetooth 不存在（当前可能是 Safari 或普通浏览器）');
+        showToast('请用 Bluefy 浏览器打开此页面');
+        return;
+      }
+      resetSessionState();
+      const scanAll = document.getElementById('scanAllToggle').checked;
+      setStatus('请在弹窗中选择体脂秤（先轻踩一下唤醒屏幕）...');
+      addLog('开始扫描蓝牙设备 (scanAll=' + scanAll + ')');
+
+      try {
+        const optServices = [FC50_SERVICE_UUID, WRITE_SERVICE_UUID];
+        const opts = scanAll
+          ? {
+              acceptAllDevices: true,
+              optionalServices: optServices
+            }
+          : {
+              filters: [{ services: [FC50_SERVICE_UUID] }],
+              optionalServices: optServices
+            };
+
+        bleDevice = await navigator.bluetooth.requestDevice(opts);
+        addLog('已选设备: ' + (bleDevice.name || '(无名称)') + ' id=' + bleDevice.id);
+        bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+        setStatus('正在连接体脂秤...');
+        bleServer = await bleDevice.gatt.connect();
+        addLog('GATT 已连接，正在发现服务...');
+
+        let fc50 = null;
+        try {
+          const allServices = await bleServer.getPrimaryServices();
+          addLog('发现服务列表: ' + allServices.map(s => s.uuid).join(', '));
+          fc50 = allServices.find(s => s.uuid.toLowerCase().includes('fc50')) || null;
+        } catch (e) {
+          addLog('getPrimaryServices 回退单查: ' + e.message);
+        }
+        if (!fc50) {
+          try {
+            fc50 = await bleServer.getPrimaryService(FC50_SERVICE_UUID);
+          } catch (e) {
+            addLog('按 128 位 UUID 查找 fc50 失败，尝试 0xFC50: ' + e.message);
+            fc50 = await bleServer.getPrimaryService(0xFC50);
+          }
+        }
+
+        const chars = await fc50.getCharacteristics();
+        writeChar = null;
+        notifyChars = [];
+        let primaryNotifyChar = null;
+
+        for (const ch of chars) {
+          const uuid = ch.uuid.toLowerCase();
+          const p = ch.properties || {};
+          addLog(`特征 ${uuid} notify=${!!p.notify} indicate=${!!p.indicate} write=${!!p.write}`);
+          if (uuid === WRITE_CHAR_UUID || uuid.startsWith('af000002')) {
+            writeChar = ch;
+          }
+          if (uuid === NOTIFY_CHAR_UUID || uuid.startsWith('af000003')) {
+            primaryNotifyChar = ch;
+          } else if (p.notify) {
+            notifyChars.push(ch);
+          }
+        }
+
+        // 优先只订阅 af000003（实机全部 0x51/0x54 均从此特征发出，避免 indicate 通道卡死 Bluefy）
+        if (primaryNotifyChar) {
+          notifyChars = [primaryNotifyChar];
+        }
+
+        if (!writeChar) {
+          try {
+            const ws = await bleServer.getPrimaryService(WRITE_SERVICE_UUID);
+            writeChar = await ws.getCharacteristic(WRITE_CHAR_UUID);
+            addLog('从备用写服务找到 af000002');
+          } catch (e) {
+            addLog('未找到备用写服务: ' + e.message);
+          }
+        }
+
+        if (!writeChar || notifyChars.length === 0) {
+          throw new Error('未找到薄荷 B1 通信特征值（确认是否选对了体脂秤，或蚂蚁阿福是否仍在后台占线）');
+        }
+
+        for (const ch of notifyChars) {
+          ch.addEventListener('characteristicvaluechanged', onNotification);
+          await ch.startNotifications();
+          addLog('已订阅通知: ' + ch.uuid);
+        }
+
+        document.getElementById('connectBtn').style.display = 'none';
+        document.getElementById('disconnectBtn').style.display = 'inline-flex';
+
+        lastFrameAt = Date.now();
+        sendTimeSync();
+        sendSyncPair();
+        handshakeComplete = true;
+        sendHistoryDump();
+        setStatus('已连接薄荷 B1！请【光脚上秤】称重', 'ok');
+        addLog('握手与历史导出指令已发送');
+      } catch (err) {
+        addLog('连接失败: ' + (err && err.name ? err.name + ': ' : '') + (err && err.message ? err.message : String(err)));
+        if (err && err.name === 'NotFoundError') {
+          setStatus('已取消选择。请先轻踩唤醒体脂秤再点连接', 'warn');
+        } else {
+          setStatus('连接失败：' + (err && err.message ? err.message : String(err)), 'warn');
+        }
+      }
+    }
+
+    function disconnectScale() {
+      if (commitTimer) { clearInterval(commitTimer); commitTimer = null; }
+      if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+      } else {
+        onDisconnected();
+      }
+    }
+
+    function onDisconnected() {
+      addLog('蓝牙已断开');
+      if (commitTimer) { clearInterval(commitTimer); commitTimer = null; }
+      writeChar = null;
+      notifyChars = [];
+      document.getElementById('connectBtn').style.display = 'inline-flex';
+      document.getElementById('disconnectBtn').style.display = 'none';
+      if (!committedRecordSeen) {
+        setStatus('蓝牙已断开，下次称重请点「连接薄荷 B1 体脂秤」');
+      }
+    }
+
+    function onNotification(event) {
+      const dv = event.target.value;
+      const raw = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+      lastFrameAt = Date.now();
+      addLog('RX ' + toHex(raw));
+
+      const frame = parseB1Frame(raw);
+      if (!frame) return;
+
+      if (frame.type === 'live') {
+        handleLiveWeight(frame);
+      } else if (frame.type === 'stored') {
+        handleStoredRecord(frame);
+      } else if (frame.type === 'impedance') {
+        sendAck(frame.ackReplyByte, 0);
+        if (handshakeComplete && commitInProgress && !committedRecordSeen) {
+          sendFinalize();
+        }
+      } else if (frame.type === 'chunk') {
+        sendAck(frame.ackReplyByte, 0);
+      }
+    }
+
+    function handleLiveWeight(frame) {
+      liveWeighInProgress = true;
+      if (!weighStartedAt) weighStartedAt = Date.now();
+      lastLiveWeightGrams = frame.weightGrams;
+
+      currentMeasurement = {
+        weightKg: frame.weightGrams / 1000,
+        impedanceOhms: 0,
+        isStable: frame.locked,
+        isFinal: false,
+        timestampMs: Date.now(),
+        comp: null
+      };
+      renderCurrentMeasurement();
+
+      if (!profileSent && handshakeComplete) {
+        profileSent = true;
+        sendUserProfile(PROFILE_INITIAL);
+        addLog('发送初始用户档案 (0x3f)');
+      }
+
+      if (frame.locked) {
+        if (!weightIsFinal && handshakeComplete) {
+          weightIsFinal = true;
+          sendAck(frame.ackReplyByte, 0);
+          setStatus('体重已锁定！请【下秤】等待 2 秒拉取阻抗与体脂数据...', 'ok');
+          addLog('体重锁定，启动下秤拉取状态机');
+          startCommitFlow();
+        }
+      } else {
+        setStatus('正在称重，请保持光脚站稳...', 'blue');
+      }
+    }
+
+    function isFreshCommitted(rec) {
+      if (!commitInProgress || !weighStartedAt) return false;
+      const nowS = Math.floor(Date.now() / 1000);
+      if (rec.timestampEpoch < Math.floor(weighStartedAt / 1000) - 60) return false;
+      if (Math.abs(nowS - rec.timestampEpoch) > FRESH_RECORD_WINDOW_S) return false;
+      if (lastLiveWeightGrams === null) return false;
+      return Math.abs(rec.weightGrams - lastLiveWeightGrams) <= FRESH_WEIGHT_TOLERANCE_G;
+    }
+
+    function plausibleMs(epochS) {
+      const nowS = Math.floor(Date.now() / 1000);
+      if (epochS >= 946684800 && epochS <= nowS + 86400) return epochS * 1000;
+      return Date.now();
+    }
+
+    function handleStoredRecord(rec) {
+      addLog(`解析 0x54: seq=${rec.sequence} ${(rec.weightGrams / 1000).toFixed(2)}kg res=${rec.resistanceOhms}Ω`);
+      sendAck(rec.ackReplyByte, rec.sequence);
+
+      if (!liveWeighInProgress && !historyDumpRequested) {
+        historyDumpRequested = true;
+        sendHistoryDump();
+      }
+
+      const key = `${rec.timestampEpoch}-${rec.weightGrams}-${rec.resistanceOhms}`;
+      const isFresh = isFreshCommitted(rec);
+      const tsMs = plausibleMs(rec.timestampEpoch);
+      const weightKg = Math.round((rec.weightGrams / 1000) * 100) / 100;
+      const ohms = rec.resistanceOhms || 0;
+      const comp = ohms > 0
+        ? calcBodyCompositionB1(weightKg, profile.heightCm, profile.age, profile.sex, ohms)
+        : null;
+
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        currentMeasurement = {
+          weightKg,
+          impedanceOhms: ohms,
+          isStable: true,
+          isFinal: true,
+          timestampMs: tsMs,
+          comp
+        };
+        recordMeasurement(currentMeasurement);
+        renderCurrentMeasurement();
+      }
+
+      if (isFresh && !committedRecordSeen) {
+        committedRecordSeen = true;
+        if (commitTimer) { clearInterval(commitTimer); commitTimer = null; }
+        setStatus('测量完成！可点击写入 Apple 健康或 AI 分析', 'ok');
+        showToast('✅ 已读到完整体重与阻抗数据！');
+        sendTimeSync();
+        sendSyncPair();
+        sendHistoryDump();
+        setTimeout(() => disconnectScale(), 2500);
+      }
+    }
+
+    function startCommitFlow() {
+      if (commitTimer) clearInterval(commitTimer);
+      let commitStartedAt = 0;
+
+      commitTimer = setInterval(() => {
+        if (committedRecordSeen) {
+          clearInterval(commitTimer);
+          commitTimer = null;
+          return;
+        }
+        const idleMs = Date.now() - lastFrameAt;
+        if (!commitInProgress) {
+          if (idleMs > IDLE_DELAY_MS) {
+            commitInProgress = true;
+            commitStartedAt = Date.now();
+            setStatus('检测到已下秤，正在拉取完整阻抗数据...', 'ok');
+            addLog('已下秤，发送重同步 + GetWeighAgain');
+            sendTimeSync();
+            sendSyncPair();
+            sendGetWeighAgain();
+          }
+          return;
+        }
+        if (Date.now() - commitStartedAt > COMMIT_TIMEOUT_MS) {
+          clearInterval(commitTimer);
+          commitTimer = null;
+          if (!committedRecordSeen && lastLiveWeightGrams !== null) {
+            committedRecordSeen = true;
+            const w = Math.round((lastLiveWeightGrams / 1000) * 100) / 100;
+            currentMeasurement = {
+              weightKg: w,
+              impedanceOhms: 0,
+              isStable: true,
+              isFinal: true,
+              timestampMs: Date.now(),
+              comp: null
+            };
+            recordMeasurement(currentMeasurement);
+            renderCurrentMeasurement();
+            setStatus('拉取阻抗超时，已保存锁定体重', 'warn');
+            disconnectScale();
+          }
+        }
+      }, 250);
+    }
+
+    function recordMeasurement(m) {
+      const secKey = Math.round(m.timestampMs / 1000);
+      const bmi = m.comp ? m.comp.bmi : calcBmi(m.weightKg, profile.heightCm);
+      const entry = {
+        id: `${secKey}-${Math.round(m.weightKg * 100)}`,
+        timestampMs: m.timestampMs,
+        weightKg: m.weightKg,
+        impedanceOhms: m.impedanceOhms || 0,
+        bmi,
+        bodyFatPercent: m.comp ? m.comp.bodyFatPercent : null,
+        comp: m.comp || null
+      };
+      const idx = records.findIndex(r => Math.abs(r.timestampMs - entry.timestampMs) < 3000 && Math.abs(r.weightKg - entry.weightKg) < 0.05);
+      if (idx >= 0) {
+        if (!records[idx].impedanceOhms && entry.impedanceOhms) records[idx] = entry;
+      } else {
+        records.unshift(entry);
+      }
+      records.sort((a, b) => b.timestampMs - a.timestampMs);
+      saveRecords();
+      renderHistory();
+    }
+
+    // =========================================================================
+    // 5. UI 渲染
+    // =========================================================================
+    function renderCurrentMeasurement() {
+      if (!currentMeasurement) return;
+      const m = currentMeasurement;
+      document.getElementById('weightVal').textContent = m.weightKg.toFixed(2);
+      document.getElementById('jinVal').textContent = `${(m.weightKg * 2).toFixed(2)} 斤`;
+      document.getElementById('metaPills').style.display = 'flex';
+      document.getElementById('stateLabel').textContent = m.isFinal
+        ? '✓ 测量完成'
+        : (m.isStable ? '✓ 已锁定，请下秤' : '〜 测量中');
+      document.getElementById('impLabel').textContent = m.impedanceOhms > 0
+        ? `⚡ ${m.impedanceOhms} Ω`
+        : (m.isFinal ? '未测到阻抗' : '等待阻抗...');
+
+      const grid = document.getElementById('compGrid');
+      const aiRow = document.getElementById('aiActions');
+      const healthBtn = document.getElementById('healthShortcutBtn');
+
+      if (m.comp) {
+        const c = m.comp;
+        const items = [
+          ['BMI', c.bmi.toFixed(2)],
+          ['体脂率', `${c.bodyFatPercent.toFixed(1)}%`],
+          ['肌肉量', `${c.muscleMassKg.toFixed(2)} kg`],
+          ['骨骼肌量', `${c.skeletalMuscleMassKg.toFixed(2)} kg`],
+          ['内脏脂肪', `${c.visceralFatIndex} 级`],
+          ['基础代谢', `${c.bmrKcal} kcal`],
+          ['体水分', `${c.waterPercent.toFixed(1)}%`],
+          ['骨骼肌率', `${c.skeletalMusclePercent.toFixed(1)}%`],
+          ['骨量', `${c.boneMassKg.toFixed(2)} kg`],
+          ['蛋白质', `${c.proteinPercent.toFixed(1)}%`],
+          ['去脂体重', `${c.fatFreeMassKg.toFixed(2)} kg`]
+        ];
+        grid.innerHTML = items.map(([k, v]) =>
+          `<div class="comp-card"><div class="comp-k">${k}</div><div class="comp-v">${v}</div></div>`
+        ).join('');
+        grid.style.display = 'grid';
+      } else {
+        grid.style.display = 'none';
+      }
+
+      if (m.isFinal) {
+        aiRow.style.display = 'grid';
+        healthBtn.disabled = false;
+        const bmi = m.comp ? m.comp.bmi : calcBmi(m.weightKg, profile.heightCm);
+        const fatStr = m.comp ? `${m.comp.bodyFatPercent.toFixed(1)}%` : '—';
+        document.getElementById('lastSavedHint').textContent =
+          `${m.weightKg.toFixed(2)} kg / BMI ${bmi.toFixed(1)} / 体脂 ${fatStr}`;
+      }
+    }
+
+    function formatDateParts(ms) {
+      const d = new Date(ms);
+      const pad = n => String(n).padStart(2, '0');
+      return {
+        full: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+        shortDay: `${d.getMonth() + 1}月${d.getDate()}日`,
+        shortTime: `${pad(d.getHours())}:${pad(d.getMinutes())}`
+      };
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('historyList');
+      if (records.length === 0) {
+        box.innerHTML = '<div class="empty">还没有测量记录</div>';
+        return;
+      }
+      box.innerHTML = records.map((r, i) => {
+        const dt = formatDateParts(r.timestampMs);
+        const fat = r.bodyFatPercent !== null && r.bodyFatPercent !== undefined
+          ? `${r.bodyFatPercent.toFixed(1)}%` : '—';
+        const impChip = r.impedanceOhms > 0 ? `<span class="chip">${r.impedanceOhms} Ω</span>` : '';
+        const muscleChip = r.comp ? `<span class="chip">肌肉 ${r.comp.muscleMassKg.toFixed(1)}kg</span>` : '';
+        return `
+          <div class="record-item">
+            <div>
+              <div class="rec-weight">${r.weightKg.toFixed(2)}<small>kg</small></div>
+              <div class="chips">
+                <span class="chip">BMI ${r.bmi.toFixed(1)}</span>
+                <span class="chip">体脂 ${fat}</span>
+                ${muscleChip}
+                ${impChip}
+              </div>
+            </div>
+            <div class="rec-right">
+              <div style="font-weight:600;">${dt.shortDay}</div>
+              <div>${dt.shortTime}</div>
+              <button class="rec-del" onclick="deleteRecord(${i})">删除</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function deleteRecord(index) {
+      records.splice(index, 1);
+      saveRecords();
+      renderHistory();
+    }
+
+    function clearRecords() {
+      if (records.length === 0) return;
+      if (confirm('确定清空本地所有历史记录吗？')) {
+        records = [];
+        saveRecords();
+        renderHistory();
+      }
+    }
+
+    // =========================================================================
+    // 6. 快捷指令（Apple 健康 + AI 分析）与 CSV 导出
+    // =========================================================================
+    function runHealthShortcut() {
+      if (!currentMeasurement) return;
+      const w = currentMeasurement.weightKg;
+      const bmi = currentMeasurement.comp ? currentMeasurement.comp.bmi : calcBmi(w, profile.heightCm);
+      const fat = currentMeasurement.comp ? currentMeasurement.comp.bodyFatPercent : null;
+
+      const fields = [`"weight":${w.toFixed(2)}`, `"bmi":${bmi.toFixed(2)}`];
+      if (fat !== null) fields.push(`"fat":${fat.toFixed(2)}`);
+      const payload = `{${fields.join(',')}}`;
+
+      const url = `shortcuts://run-shortcut?name=${encodeURIComponent(profile.healthShortcutName)}&input=text&text=${encodeURIComponent(payload)}`;
+      addLog('调起健康快捷指令: ' + payload);
+      window.location.href = url;
+    }
+
+    function buildAIPrompt() {
+      const sexText = profile.sex === 1 ? '男' : '女';
+      const lines = [
+        '请作为专业的健康管理师与运动营养顾问，结合我的个人档案、最新体脂秤测量数据和近期变化趋势，帮我做一次全面且通俗易懂的健康分析，请按以下 4 个部分回答：',
+        '1. 【各项数据解读】：结合性别、身高、年龄，逐项评估体重、BMI、体脂率、肌肉量、骨骼肌、内脏脂肪、基础代谢、体水分、骨量、蛋白质等指标是否处于健康标准区间，指出优势项和需要留意的偏高/偏低项；',
+        '2. 【综合健康与体型评估】：分析目前的体型特征、肌肉储备、代谢状态、内脏脂肪及潜在健康风险；如有近期多次记录，请点评变化趋势；',
+        '3. 【重点改善方向】：提炼当下最值得优先关注的 1~2 个核心健康目标；',
+        '4. 【适当饮食与运动建议】：结合我的基础代谢，给出适量、可落地的日常饮食搭配与运动建议。',
+        '',
+        `【个人档案】性别：${sexText} | 身高：${profile.heightCm} cm | 年龄：${profile.age} 岁`
+      ];
+      if (currentMeasurement) {
+        const m = currentMeasurement;
+        const dt = formatDateParts(m.timestampMs).full;
+        const bmi = m.comp ? m.comp.bmi : calcBmi(m.weightKg, profile.heightCm);
+        const bmr = m.comp ? m.comp.bmrKcal : calcBmr(m.weightKg, profile.heightCm, profile.age, profile.sex);
+        lines.push(`【最新测量（${dt}）】`);
+        lines.push(`- 体重：${m.weightKg.toFixed(2)} kg（${(m.weightKg * 2).toFixed(1)} 斤）`);
+        lines.push(`- BMI：${bmi.toFixed(2)}`);
+        lines.push(`- 基础代谢：${bmr} kcal/天`);
+        if (m.comp) {
+          const c = m.comp;
+          lines.push(`- 体脂率：${c.bodyFatPercent.toFixed(1)}%`);
+          lines.push(`- 肌肉量：${c.muscleMassKg.toFixed(2)} kg`);
+          lines.push(`- 骨骼肌量：${c.skeletalMuscleMassKg.toFixed(2)} kg（骨骼肌率 ${c.skeletalMusclePercent.toFixed(1)}%）`);
+          lines.push(`- 内脏脂肪等级：${c.visceralFatIndex}`);
+          lines.push(`- 体水分：${c.waterPercent.toFixed(1)}% | 骨量：${c.boneMassKg.toFixed(2)} kg | 蛋白质：${c.proteinPercent.toFixed(1)}% | 去脂体重：${c.fatFreeMassKg.toFixed(2)} kg`);
+        }
+      }
+      const recent = records.slice(0, 7);
+      if (recent.length > 1) {
+        lines.push('');
+        lines.push(`【近期趋势（最近 ${recent.length} 次）】`);
+        for (const r of recent) {
+          const dt = formatDateParts(r.timestampMs).full.slice(0, 16);
+          const f = r.bodyFatPercent !== null ? `体脂 ${r.bodyFatPercent.toFixed(1)}%` : '体脂 —';
+          const mu = r.comp ? `，肌肉 ${r.comp.muscleMassKg.toFixed(2)} kg` : '';
+          lines.push(`- ${dt}：${r.weightKg.toFixed(2)} kg，${f}${mu}`);
+        }
+      }
+      return lines.join('\n');
+    }
+
+    async function copyTextSafe(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    async function copyAIPrompt() {
+      const prompt = buildAIPrompt();
+      await copyTextSafe(prompt);
+      showToast('✅ 已复制 AI 分析提示词');
+    }
+
+    async function runAIShortcut() {
+      const prompt = buildAIPrompt();
+      await copyTextSafe(prompt);
+      const url = `shortcuts://run-shortcut?name=${encodeURIComponent(profile.aiShortcutName)}&input=text&text=${encodeURIComponent(prompt)}`;
+      addLog('调起 AI 快捷指令: ' + profile.aiShortcutName);
+      window.location.href = url;
+    }
+
+    function exportCSV() {
+      if (records.length === 0) {
+        showToast('暂无记录可导出');
+        return;
+      }
+      const headers = ['测量时间', '体重(kg)', 'BMI', '阻抗(Ω)', '体脂率(%)', '肌肉量(kg)', '骨骼肌量(kg)', '骨骼肌率(%)', '内脏脂肪', '基础代谢(kcal)', '体水分(%)', '骨量(kg)', '蛋白质(%)', '去脂体重(kg)'];
+      const rows = [headers.join(',')];
+      for (const r of records) {
+        const c = r.comp;
+        rows.push([
+          formatDateParts(r.timestampMs).full,
+          r.weightKg.toFixed(2),
+          r.bmi.toFixed(2),
+          r.impedanceOhms || '',
+          r.bodyFatPercent !== null ? r.bodyFatPercent.toFixed(1) : '',
+          c ? c.muscleMassKg.toFixed(2) : '',
+          c ? c.skeletalMuscleMassKg.toFixed(2) : '',
+          c ? c.skeletalMusclePercent.toFixed(1) : '',
+          c ? c.visceralFatIndex : '',
+          c ? c.bmrKcal : '',
+          c ? c.waterPercent.toFixed(1) : '',
+          c ? c.boneMassKg.toFixed(2) : '',
+          c ? c.proteinPercent.toFixed(1) : '',
+          c ? c.fatFreeMassKg.toFixed(2) : ''
+        ].join(','));
+      }
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `薄荷B1体脂记录_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
